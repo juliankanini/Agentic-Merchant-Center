@@ -1,0 +1,914 @@
+<?php
+/**
+ * Plugin Name: Agentic Merchant Center
+ * Plugin URI:  https://kanini.website/
+ * Description: A single merchant-facing control center for AI/agent readiness, Markdown for agents, MCP/OAuth control, WebMCP tools, crawler visibility, and WooCommerce UCP commerce.
+ * Version:     1.2.0
+ * Author:      Julian Kanini / ChatGPT assisted consolidation
+ * License:     GPL-2.0-or-later
+ * Text Domain: agentic-merchant-center
+ * Requires at least: 6.0
+ * Requires PHP: 8.0
+ * WC requires at least: 5.0
+ */
+
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+define( 'AGENTIC_MERCHANT_CENTER_VERSION', '1.2.0' );
+define( 'AGENTIC_MERCHANT_CENTER_FILE', __FILE__ );
+define( 'AGENTIC_MERCHANT_CENTER_DIR', plugin_dir_path( __FILE__ ) );
+define( 'AGENTIC_MERCHANT_CENTER_URL', plugin_dir_url( __FILE__ ) );
+define( 'AGENTIC_MERCHANT_CENTER_OPTION', 'agentic_merchant_center_options' );
+
+/**
+ * Load bundled source implementations.
+ *
+ * This is intentionally still a bundled-module consolidation. The merchant sees one UI,
+ * while the proven implementation code from the original plugins remains in place.
+ */
+function amc_load_bundles() {
+    $files = array(
+        'vendor/easy-mcp-ai/easy-mcp-ai.php',
+        'vendor/shopping-agent-with-ucp/shopping-agent-with-ucp.php',
+        'vendor/webmcp-bridge/webmcp-bridge.php',
+        'vendor/mescio-for-agents/mescio-for-agents.php',
+        'vendor/ai-ready-wp/ai-ready-wp.php',
+        'vendor/vigia/vigia.php',
+        'vendor/wp-markdown-for-agents/wp-markdown-for-agents.php',
+    );
+
+    foreach ( $files as $rel ) {
+        $file = AGENTIC_MERCHANT_CENTER_DIR . $rel;
+        if ( file_exists( $file ) ) {
+            require_once $file;
+        }
+    }
+}
+amc_load_bundles();
+
+function amc_default_options() {
+    return array(
+        'mode'                  => 'balanced',
+        'hide_source_menus'     => 1,
+        'enable_discovery'      => 1,
+        'enable_markdown'       => 1,
+        'enable_content_signal' => 1,
+        'enable_mcp'            => 1,
+        'enable_webmcp'         => 1,
+        'enable_ucp'            => 1,
+        'enable_analytics'      => 1,
+        'merchant_note'         => '',
+        'settings_version'      => AGENTIC_MERCHANT_CENTER_VERSION,
+    );
+}
+
+function amc_get_options() {
+    return wp_parse_args( (array) get_option( AGENTIC_MERCHANT_CENTER_OPTION, array() ), amc_default_options() );
+}
+
+function amc_bool( $value ) {
+    return ! empty( $value ) ? 1 : 0;
+}
+
+function amc_get_airewp_key() {
+    return defined( 'AIREWP_OPTION_KEY' ) ? AIREWP_OPTION_KEY : 'airewp_settings';
+}
+
+function amc_get_airewp_settings() {
+    $settings = get_option( amc_get_airewp_key(), array() );
+    return is_array( $settings ) ? $settings : array();
+}
+
+function amc_update_airewp( $updates ) {
+    $settings = amc_get_airewp_settings();
+    $settings = array_merge( $settings, $updates );
+    update_option( amc_get_airewp_key(), $settings );
+}
+
+function amc_apply_default_presets( $force_enable = false ) {
+    // Merchant-level defaults: everything on unless the merchant later disables a specific tab.
+    $opts = amc_get_options();
+    if ( $force_enable ) {
+        foreach ( array( 'enable_discovery', 'enable_markdown', 'enable_content_signal', 'enable_mcp', 'enable_webmcp', 'enable_ucp', 'enable_analytics' ) as $key ) {
+            $opts[ $key ] = 1;
+        }
+        $opts['hide_source_menus'] = 1;
+        $opts['settings_version']  = AGENTIC_MERCHANT_CENTER_VERSION;
+        update_option( AGENTIC_MERCHANT_CENTER_OPTION, $opts );
+    }
+
+    // AI-Ready WP defaults and generated key.
+    $airewp = amc_get_airewp_settings();
+    $airewp_defaults = array(
+        'company_name'       => get_bloginfo( 'name' ),
+        'company_desc'       => get_bloginfo( 'description' ),
+        'company_email'      => get_option( 'admin_email' ),
+        'schema_type'        => 'Organization',
+        'industry'           => 'Retail / eCommerce',
+        'services'           => 'Online store, product discovery, checkout and customer support.',
+        'enable_agents_json' => true,
+        'enable_agent_card'  => true,
+        'enable_llms_txt'    => true,
+        'enable_json_ld'     => true,
+        'enable_rest_api'    => true,
+        'enable_robots_ai'   => true,
+    );
+    $airewp = array_merge( $airewp_defaults, $airewp );
+    if ( empty( $airewp['indexnow_key'] ) ) {
+        $airewp['indexnow_key'] = bin2hex( random_bytes( 32 ) );
+    }
+    update_option( amc_get_airewp_key(), $airewp );
+
+    // WebMCP Bridge defaults.
+    $webmcp = (array) get_option( 'webmcp_bridge_options', array() );
+    $webmcp_defaults = array(
+        'enabled'       => 1,
+        'enable_search' => 1,
+        'enable_forms'  => 1,
+        'enable_nav'    => 1,
+        'enable_woo'    => 1,
+        'rate_limit'    => 120,
+        'rate_window'   => 60,
+    );
+    update_option( 'webmcp_bridge_options', array_merge( $webmcp_defaults, $webmcp ) );
+
+    // UCP defaults. Signing keys are generated by the bundled activator where supported.
+    $ucp_defaults = array(
+        'shopping_agent_ucp_enabled'           => 'yes',
+        'shopping_agent_ucp_cart_expiry_hours' => 24,
+        'shopping_agent_ucp_checkout_expiry'   => 30,
+        'shopping_agent_ucp_rate_limit'        => 100,
+        'shopping_agent_ucp_log_enabled'       => 'yes',
+    );
+    foreach ( $ucp_defaults as $key => $value ) {
+        if ( false === get_option( $key, false ) || $force_enable ) {
+            update_option( $key, $value );
+        }
+    }
+
+    // Mescio defaults.
+    $signals = (array) get_option( 'mescio_content_signals', array() );
+    update_option( 'mescio_content_signals', array_merge( array( 'ai-train' => 'no', 'search' => 'yes', 'ai-input' => 'yes' ), $signals ) );
+    if ( false === get_option( 'mescio_post_types', false ) ) {
+        update_option( 'mescio_post_types', array( 'post', 'page', 'product' ) );
+    }
+    if ( false === get_option( 'mescio_agents_txt_directives', false ) ) {
+        update_option( 'mescio_agents_txt_directives', "User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nAllow: /\n\nUser-agent: ChatGPT-User\nAllow: /\n\nUser-agent: ClaudeBot\nAllow: /" );
+    }
+
+    // MCP defaults.
+    update_option( 'easy_mcp_ai_audit_log_enabled', 1 );
+    update_option( 'easy_mcp_ai_force_draft_on_create', 1 );
+    update_option( 'easy_mcp_ai_oauth_dcr_enabled', 1 );
+    if ( false === get_option( 'easy_mcp_ai_rate_limit_per_minute', false ) ) {
+        update_option( 'easy_mcp_ai_rate_limit_per_minute', 60 );
+    }
+
+    // VigIA defaults.
+    $vigia = (array) get_option( 'vigia_settings', array() );
+    $vigia = array_merge( array( 'retention_days' => 0, 'delete_on_uninstall' => false ), $vigia );
+    update_option( 'vigia_settings', $vigia );
+}
+
+function amc_maybe_upgrade_defaults() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+
+    $opts = amc_get_options();
+    if ( empty( $opts['settings_version'] ) || version_compare( (string) $opts['settings_version'], AGENTIC_MERCHANT_CENTER_VERSION, '<' ) ) {
+        amc_apply_default_presets( true );
+        amc_sync_feature_toggles();
+        flush_rewrite_rules();
+    }
+}
+add_action( 'admin_init', 'amc_maybe_upgrade_defaults', 0 );
+
+function amc_sync_feature_toggles() {
+    $opts = amc_get_options();
+
+    // AI-Ready WP / discovery layer.
+    amc_update_airewp( array(
+        'enable_agents_json' => (bool) $opts['enable_discovery'],
+        'enable_agent_card'  => (bool) $opts['enable_discovery'],
+        'enable_llms_txt'    => (bool) $opts['enable_markdown'],
+        'enable_json_ld'     => (bool) $opts['enable_discovery'],
+        'enable_rest_api'    => (bool) $opts['enable_discovery'],
+        'enable_robots_ai'   => (bool) $opts['enable_discovery'],
+    ) );
+
+    // WebMCP Bridge.
+    $webmcp = (array) get_option( 'webmcp_bridge_options', array() );
+    $webmcp = array_merge( array(
+        'enabled'       => 1,
+        'enable_search' => 1,
+        'enable_forms'  => 1,
+        'enable_nav'    => 1,
+        'enable_woo'    => 1,
+        'rate_limit'    => 120,
+        'rate_window'   => 60,
+    ), $webmcp );
+    $webmcp['enabled'] = (int) $opts['enable_webmcp'];
+    update_option( 'webmcp_bridge_options', $webmcp );
+
+    // UCP / WooCommerce agent commerce.
+    update_option( 'shopping_agent_ucp_enabled', $opts['enable_ucp'] ? 'yes' : 'no' );
+
+    // Content signals default from Mescio.
+    if ( $opts['enable_content_signal'] ) {
+        $signals = (array) get_option( 'mescio_content_signals', array() );
+        $signals = array_merge( array( 'ai-train' => 'no', 'search' => 'yes', 'ai-input' => 'yes' ), $signals );
+        update_option( 'mescio_content_signals', $signals );
+    }
+
+    // VigIA data retention defaults.
+    $vigia = (array) get_option( 'vigia_settings', array() );
+    $vigia = array_merge( array( 'retention_days' => 0, 'delete_on_uninstall' => false ), $vigia );
+    update_option( 'vigia_settings', $vigia );
+}
+
+function amc_activate() {
+    amc_load_bundles();
+
+    if ( false === get_option( AGENTIC_MERCHANT_CENTER_OPTION, false ) ) {
+        add_option( AGENTIC_MERCHANT_CENTER_OPTION, amc_default_options() );
+    }
+    amc_apply_default_presets( true );
+
+    if ( class_exists( '\\Easy_MCP_AI\\Activator' ) ) {
+        \Easy_MCP_AI\Activator::activate();
+    }
+    if ( class_exists( 'Shopping_Agent_UCP_Activator' ) ) {
+        Shopping_Agent_UCP_Activator::activate();
+    }
+    if ( function_exists( 'vigia' ) ) {
+        $vigia = vigia();
+        if ( is_object( $vigia ) && method_exists( $vigia, 'activate' ) ) {
+            $vigia->activate();
+        }
+    }
+
+    if ( class_exists( 'Mescio_For_Agents_Llms' ) && method_exists( 'Mescio_For_Agents_Llms', 'register_rewrite' ) ) {
+        Mescio_For_Agents_Llms::register_rewrite();
+    }
+    if ( class_exists( 'Mescio_For_Agents_Agents_Txt' ) && method_exists( 'Mescio_For_Agents_Agents_Txt', 'register_rewrite' ) ) {
+        Mescio_For_Agents_Agents_Txt::register_rewrite();
+    }
+    if ( class_exists( 'AIREWP_Rewrite' ) && method_exists( 'AIREWP_Rewrite', 'add_rules' ) ) {
+        AIREWP_Rewrite::add_rules();
+    }
+    if ( class_exists( 'AI_Ready_WP' ) && method_exists( 'AI_Ready_WP', 'instance' ) ) {
+        $settings = amc_get_airewp_settings();
+        if ( empty( $settings['indexnow_key'] ) ) {
+            $settings['indexnow_key'] = bin2hex( random_bytes( 32 ) );
+            update_option( amc_get_airewp_key(), $settings );
+        }
+        if ( method_exists( AI_Ready_WP::instance(), 'regenerate_all' ) ) {
+            AI_Ready_WP::instance()->regenerate_all();
+        }
+    }
+
+    amc_sync_feature_toggles();
+    flush_rewrite_rules();
+}
+register_activation_hook( __FILE__, 'amc_activate' );
+
+function amc_deactivate() {
+    wp_clear_scheduled_hook( 'easy_mcp_ai_cleanup_audit_log' );
+    wp_clear_scheduled_hook( 'easy_mcp_ai_cleanup_oauth' );
+    wp_clear_scheduled_hook( 'airewp_cron_regenerate' );
+    flush_rewrite_rules();
+}
+register_deactivation_hook( __FILE__, 'amc_deactivate' );
+
+add_action( 'admin_init', 'amc_handle_actions', 1 );
+
+function amc_handle_actions() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+
+    if ( isset( $_POST['amc_save'] ) && check_admin_referer( 'amc_save_settings', 'amc_nonce' ) ) {
+        $submitted_tab = isset( $_POST['amc_tab'] ) ? sanitize_key( wp_unslash( $_POST['amc_tab'] ) ) : amc_current_tab();
+        $opts = amc_get_options();
+
+        /*
+         * Each tab saves only its own fields. Missing checkboxes from other tabs are not treated as disabled.
+         * This prevents “I enabled X and Y got disabled” behavior.
+         */
+        if ( 'overview' === $submitted_tab ) {
+            $opts['mode']              = isset( $_POST['mode'] ) ? sanitize_key( wp_unslash( $_POST['mode'] ) ) : $opts['mode'];
+            $opts['hide_source_menus'] = amc_bool( $_POST['hide_source_menus'] ?? 0 );
+            $opts['merchant_note']     = isset( $_POST['merchant_note'] ) ? sanitize_textarea_field( wp_unslash( $_POST['merchant_note'] ) ) : $opts['merchant_note'];
+        }
+
+        if ( 'business' === $submitted_tab ) {
+            $opts['enable_discovery'] = amc_bool( $_POST['enable_discovery'] ?? 0 );
+
+            $business = array();
+            foreach ( array( 'company_name', 'company_desc', 'company_email', 'company_phone', 'company_address', 'company_city', 'company_zip', 'company_country', 'company_logo', 'industry', 'schema_type', 'services' ) as $key ) {
+                if ( isset( $_POST[ 'airewp_' . $key ] ) ) {
+                    $raw = wp_unslash( $_POST[ 'airewp_' . $key ] );
+                    if ( in_array( $key, array( 'company_email' ), true ) ) {
+                        $business[ $key ] = sanitize_email( $raw );
+                    } elseif ( in_array( $key, array( 'company_logo' ), true ) ) {
+                        $business[ $key ] = esc_url_raw( $raw );
+                    } elseif ( in_array( $key, array( 'company_desc', 'services' ), true ) ) {
+                        $business[ $key ] = sanitize_textarea_field( $raw );
+                    } else {
+                        $business[ $key ] = sanitize_text_field( $raw );
+                    }
+                }
+            }
+            if ( ! empty( $business ) ) {
+                amc_update_airewp( $business );
+            }
+        }
+
+        if ( 'content' === $submitted_tab ) {
+            $opts['enable_markdown']       = amc_bool( $_POST['enable_markdown'] ?? 0 );
+            $opts['enable_content_signal'] = amc_bool( $_POST['enable_content_signal'] ?? 0 );
+
+            if ( isset( $_POST['content_signals'] ) && is_array( $_POST['content_signals'] ) ) {
+                $raw = wp_unslash( $_POST['content_signals'] );
+                $signals = array();
+                foreach ( array( 'ai-train', 'search', 'ai-input' ) as $key ) {
+                    $signals[ $key ] = ( isset( $raw[ $key ] ) && 'yes' === $raw[ $key ] ) ? 'yes' : 'no';
+                }
+                update_option( 'mescio_content_signals', $signals );
+            }
+
+            if ( isset( $_POST['mescio_post_types'] ) && is_array( $_POST['mescio_post_types'] ) ) {
+                update_option( 'mescio_post_types', array_map( 'sanitize_key', wp_unslash( $_POST['mescio_post_types'] ) ) );
+            } else {
+                update_option( 'mescio_post_types', array() );
+            }
+            if ( isset( $_POST['mescio_agents_txt_directives'] ) ) {
+                update_option( 'mescio_agents_txt_directives', sanitize_textarea_field( wp_unslash( $_POST['mescio_agents_txt_directives'] ) ) );
+            }
+        }
+
+        if ( 'control' === $submitted_tab ) {
+            $opts['enable_mcp'] = amc_bool( $_POST['enable_mcp'] ?? 0 );
+            update_option( 'easy_mcp_ai_audit_log_enabled', isset( $_POST['mcp_audit_log_enabled'] ) ? 1 : 0 );
+            update_option( 'easy_mcp_ai_rate_limit_per_minute', isset( $_POST['mcp_rate_limit_per_minute'] ) ? absint( $_POST['mcp_rate_limit_per_minute'] ) : 60 );
+            update_option( 'easy_mcp_ai_force_draft_on_create', isset( $_POST['mcp_force_draft_on_create'] ) ? 1 : 0 );
+            update_option( 'easy_mcp_ai_oauth_dcr_enabled', isset( $_POST['mcp_oauth_dcr_enabled'] ) ? 1 : 0 );
+        }
+
+        if ( 'commerce' === $submitted_tab ) {
+            $opts['enable_ucp'] = amc_bool( $_POST['enable_ucp'] ?? 0 );
+            update_option( 'shopping_agent_ucp_enabled', isset( $_POST['ucp_enabled'] ) ? 'yes' : 'no' );
+            update_option( 'shopping_agent_ucp_cart_expiry_hours', isset( $_POST['ucp_cart_expiry_hours'] ) ? absint( $_POST['ucp_cart_expiry_hours'] ) : 24 );
+            update_option( 'shopping_agent_ucp_checkout_expiry', isset( $_POST['ucp_checkout_expiry'] ) ? absint( $_POST['ucp_checkout_expiry'] ) : 30 );
+            update_option( 'shopping_agent_ucp_rate_limit', isset( $_POST['ucp_rate_limit'] ) ? absint( $_POST['ucp_rate_limit'] ) : 100 );
+            update_option( 'shopping_agent_ucp_log_enabled', isset( $_POST['ucp_log_enabled'] ) ? 'yes' : 'no' );
+        }
+
+        if ( 'webmcp' === $submitted_tab ) {
+            $opts['enable_webmcp'] = amc_bool( $_POST['enable_webmcp'] ?? 0 );
+            $webmcp = (array) get_option( 'webmcp_bridge_options', array() );
+            $webmcp['enabled']       = amc_bool( $_POST['webmcp_enabled'] ?? 0 );
+            $webmcp['enable_search'] = amc_bool( $_POST['webmcp_enable_search'] ?? 0 );
+            $webmcp['enable_forms']  = amc_bool( $_POST['webmcp_enable_forms'] ?? 0 );
+            $webmcp['enable_nav']    = amc_bool( $_POST['webmcp_enable_nav'] ?? 0 );
+            $webmcp['enable_woo']    = amc_bool( $_POST['webmcp_enable_woo'] ?? 0 );
+            $webmcp['rate_limit']    = isset( $_POST['webmcp_rate_limit'] ) ? absint( $_POST['webmcp_rate_limit'] ) : 120;
+            $webmcp['rate_window']   = isset( $_POST['webmcp_rate_window'] ) ? absint( $_POST['webmcp_rate_window'] ) : 60;
+            update_option( 'webmcp_bridge_options', $webmcp );
+        }
+
+        if ( 'analytics' === $submitted_tab ) {
+            $opts['enable_analytics'] = amc_bool( $_POST['enable_analytics'] ?? 0 );
+            $vigia = (array) get_option( 'vigia_settings', array() );
+            $vigia['retention_days'] = isset( $_POST['vigia_retention_days'] ) ? absint( $_POST['vigia_retention_days'] ) : 0;
+            $vigia['delete_on_uninstall'] = isset( $_POST['vigia_delete_on_uninstall'] ) ? 1 : 0;
+            update_option( 'vigia_settings', $vigia );
+        }
+
+        $opts['settings_version'] = AGENTIC_MERCHANT_CENTER_VERSION;
+        update_option( AGENTIC_MERCHANT_CENTER_OPTION, $opts );
+        amc_sync_feature_toggles();
+
+        if ( class_exists( 'AI_Ready_WP' ) && method_exists( 'AI_Ready_WP', 'instance' ) && method_exists( AI_Ready_WP::instance(), 'regenerate_all' ) ) {
+            AI_Ready_WP::instance()->regenerate_all();
+        }
+        flush_rewrite_rules();
+
+        add_settings_error( 'amc_messages', 'amc_saved', __( 'Agentic Merchant Center settings saved. Other tabs were left unchanged.', 'agentic-merchant-center' ), 'updated' );
+    }
+
+
+    if ( isset( $_POST['amc_create_token'] ) && check_admin_referer( 'amc_create_token', 'amc_token_nonce' ) ) {
+        amc_create_token();
+    }
+}
+
+function amc_create_token() {
+    if ( ! class_exists( '\\Easy_MCP_AI\\Auth\\Token_Manager' ) ) {
+        add_settings_error( 'amc_messages', 'amc_token_no_class', __( 'Easy MCP AI token manager is not available.', 'agentic-merchant-center' ), 'error' );
+        return;
+    }
+
+    $name = isset( $_POST['amc_token_name'] ) ? sanitize_text_field( wp_unslash( $_POST['amc_token_name'] ) ) : 'ChatGPT Site Manager';
+    $tools = isset( $_POST['amc_token_scope'] ) && 'read' === sanitize_key( wp_unslash( $_POST['amc_token_scope'] ) )
+        ? array( 'site.*', 'posts.read', 'pages.read', 'products.read' )
+        : array( '*' );
+
+    $manager = new \Easy_MCP_AI\Auth\Token_Manager();
+    $result  = $manager->create_token( $name, get_current_user_id(), $tools, null );
+
+    if ( is_wp_error( $result ) ) {
+        add_settings_error( 'amc_messages', 'amc_token_failed', $result->get_error_message(), 'error' );
+        return;
+    }
+
+    set_transient( 'amc_new_mcp_token_' . get_current_user_id(), $result['raw_token'], 90 );
+    add_settings_error( 'amc_messages', 'amc_token_created', __( 'MCP API token created. Copy it now; it will only be shown once.', 'agentic-merchant-center' ), 'updated' );
+}
+
+add_action( 'admin_menu', 'amc_admin_menu', 1 );
+function amc_admin_menu() {
+    add_menu_page(
+        __( 'Agentic Merchant Center', 'agentic-merchant-center' ),
+        __( 'Agentic Merchant', 'agentic-merchant-center' ),
+        'manage_options',
+        'agentic-merchant-center',
+        'amc_render_page',
+        'dashicons-superhero-alt',
+        56
+    );
+}
+
+add_action( 'admin_menu', 'amc_hide_source_menus', 999 );
+function amc_hide_source_menus() {
+    $opts = amc_get_options();
+    if ( empty( $opts['hide_source_menus'] ) ) {
+        return;
+    }
+
+    remove_menu_page( 'easy-mcp-ai' );
+    remove_menu_page( 'vigia' );
+    remove_submenu_page( 'woocommerce', 'shopping-agent-ucp-settings' );
+    remove_submenu_page( 'options-general.php', 'webmcp-bridge' );
+    remove_submenu_page( 'options-general.php', 'mescio-for-agents' );
+    remove_submenu_page( 'options-general.php', 'ai-ready-wp' );
+}
+
+function amc_tab_url( $tab ) {
+    return add_query_arg( array( 'page' => 'agentic-merchant-center', 'tab' => sanitize_key( $tab ) ), admin_url( 'admin.php' ) );
+}
+
+function amc_current_tab() {
+    $tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview';
+    $allowed = array( 'overview', 'business', 'content', 'control', 'commerce', 'webmcp', 'analytics', 'endpoints', 'credits' );
+    return in_array( $tab, $allowed, true ) ? $tab : 'overview';
+}
+
+function amc_render_page() {
+    if ( ! current_user_can( 'manage_options' ) ) {
+        return;
+    }
+
+    $tab = amc_current_tab();
+    $tabs = array(
+        'overview'  => __( 'Overview', 'agentic-merchant-center' ),
+        'business'  => __( 'Business & Discovery', 'agentic-merchant-center' ),
+        'content'   => __( 'Content for AI', 'agentic-merchant-center' ),
+        'control'   => __( 'ChatGPT / MCP Control', 'agentic-merchant-center' ),
+        'commerce'  => __( 'Store Commerce', 'agentic-merchant-center' ),
+        'webmcp'    => __( 'WebMCP Tools', 'agentic-merchant-center' ),
+        'analytics' => __( 'Bots & Analytics', 'agentic-merchant-center' ),
+        'endpoints' => __( 'Endpoints', 'agentic-merchant-center' ),
+        'credits'   => __( 'Credits', 'agentic-merchant-center' ),
+    );
+
+    ?>
+    <div class="wrap amc-wrap">
+        <style>
+            .amc-wrap .nav-tab-wrapper { margin-bottom: 18px; }
+            .amc-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px; max-width: 1200px; }
+            .amc-card { background:#fff; border:1px solid #dcdcde; border-radius:8px; padding:16px; box-shadow: 0 1px 1px rgba(0,0,0,.04); }
+            .amc-card h2, .amc-card h3 { margin-top:0; }
+            .amc-muted { color:#646970; }
+            .amc-pill { display:inline-block; padding:3px 8px; border-radius:999px; background:#f0f6fc; border:1px solid #c5d9ed; font-size:12px; }
+            .amc-danger { background:#fff4f4; border-color:#ffb3b3; }
+            .amc-ok { background:#f0fff4; border-color:#a7e0b4; }
+            .amc-table code { word-break: break-all; }
+            .amc-form-section { max-width: 1100px; background:#fff; border:1px solid #dcdcde; border-radius:8px; padding:18px; margin-bottom:16px; }
+            .amc-form-section h2 { margin-top:0; }
+            .amc-copy { user-select:all; }
+        </style>
+        <h1><?php esc_html_e( 'Agentic Merchant Center', 'agentic-merchant-center' ); ?></h1>
+        <p class="amc-muted"><?php esc_html_e( 'One control center for making this WordPress/WooCommerce site understandable, discoverable, and controllable by AI agents.', 'agentic-merchant-center' ); ?></p>
+
+        <nav class="nav-tab-wrapper">
+            <?php foreach ( $tabs as $slug => $label ) : ?>
+                <a class="nav-tab <?php echo $tab === $slug ? 'nav-tab-active' : ''; ?>" href="<?php echo esc_url( amc_tab_url( $slug ) ); ?>"><?php echo esc_html( $label ); ?></a>
+            <?php endforeach; ?>
+        </nav>
+
+        <?php settings_errors( 'amc_messages' ); ?>
+
+        <?php
+        switch ( $tab ) {
+            case 'business': amc_render_business_tab(); break;
+            case 'content': amc_render_content_tab(); break;
+            case 'control': amc_render_control_tab(); break;
+            case 'commerce': amc_render_commerce_tab(); break;
+            case 'webmcp': amc_render_webmcp_tab(); break;
+            case 'analytics': amc_render_analytics_tab(); break;
+            case 'endpoints': amc_render_endpoints_tab(); break;
+            case 'credits': amc_render_credits_tab(); break;
+            case 'overview':
+            default: amc_render_overview_tab(); break;
+        }
+        ?>
+    </div>
+    <?php
+}
+
+function amc_form_open() {
+    echo '<form method="post" action="">';
+    wp_nonce_field( 'amc_save_settings', 'amc_nonce' );
+    echo '<input type="hidden" name="amc_save" value="1">';
+    echo '<input type="hidden" name="amc_tab" value="' . esc_attr( amc_current_tab() ) . '">';
+}
+
+function amc_form_close() {
+    submit_button( __( 'Save settings', 'agentic-merchant-center' ) );
+    echo '</form>';
+}
+
+function amc_checkbox( $name, $label, $value, $description = '' ) {
+    ?>
+    <label>
+        <input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $value ); ?>>
+        <strong><?php echo esc_html( $label ); ?></strong>
+    </label>
+    <?php if ( $description ) : ?>
+        <p class="description"><?php echo esc_html( $description ); ?></p>
+    <?php endif; ?>
+    <?php
+}
+
+function amc_render_overview_tab() {
+    $opts = amc_get_options();
+    $checks = array(
+        array( 'label' => 'AI discovery files', 'enabled' => $opts['enable_discovery'], 'tab' => 'business' ),
+        array( 'label' => 'Markdown + llms.txt', 'enabled' => $opts['enable_markdown'], 'tab' => 'content' ),
+        array( 'label' => 'Content-signal policy', 'enabled' => $opts['enable_content_signal'], 'tab' => 'content' ),
+        array( 'label' => 'ChatGPT/MCP control', 'enabled' => $opts['enable_mcp'], 'tab' => 'control' ),
+        array( 'label' => 'WooCommerce agent commerce', 'enabled' => $opts['enable_ucp'], 'tab' => 'commerce' ),
+        array( 'label' => 'WebMCP tools', 'enabled' => $opts['enable_webmcp'], 'tab' => 'webmcp' ),
+        array( 'label' => 'AI crawler analytics', 'enabled' => $opts['enable_analytics'], 'tab' => 'analytics' ),
+    );
+    ?>
+    <div class="amc-grid">
+        <div class="amc-card">
+            <h2><?php esc_html_e( 'Merchant mode', 'agentic-merchant-center' ); ?></h2>
+            <p><?php esc_html_e( 'Use this page as the only merchant-facing interface. The original source modules remain installed internally but their menus are hidden by default.', 'agentic-merchant-center' ); ?></p>
+            <?php amc_form_open(); ?>
+                <?php amc_checkbox( 'hide_source_menus', 'Hide source-plugin menus', $opts['hide_source_menus'], 'Recommended. Keeps the admin simple and prevents merchants from configuring the same capability in several places.' ); ?>
+                <p>
+                    <label for="mode"><strong><?php esc_html_e( 'Operating mode', 'agentic-merchant-center' ); ?></strong></label><br>
+                    <select id="mode" name="mode">
+                        <option value="safe" <?php selected( $opts['mode'], 'safe' ); ?>>Safe: discovery and read-only first</option>
+                        <option value="balanced" <?php selected( $opts['mode'], 'balanced' ); ?>>Balanced: discovery + controlled tools</option>
+                        <option value="advanced" <?php selected( $opts['mode'], 'advanced' ); ?>>Advanced: broader agent operations</option>
+                    </select>
+                </p>
+                <p>
+                    <label for="merchant_note"><strong><?php esc_html_e( 'Internal note', 'agentic-merchant-center' ); ?></strong></label><br>
+                    <textarea id="merchant_note" name="merchant_note" rows="3" class="large-text"><?php echo esc_textarea( $opts['merchant_note'] ); ?></textarea>
+                </p>
+                <?php amc_form_close(); ?>
+        </div>
+        <div class="amc-card">
+            <h2><?php esc_html_e( 'Capability status', 'agentic-merchant-center' ); ?></h2>
+            <table class="widefat striped">
+                <tbody>
+                <?php foreach ( $checks as $check ) : ?>
+                    <tr>
+                        <td><?php echo esc_html( $check['label'] ); ?></td>
+                        <td><?php echo $check['enabled'] ? '<span class="amc-pill">Enabled</span>' : '<span class="amc-pill">Disabled</span>'; ?></td>
+                        <td><a href="<?php echo esc_url( amc_tab_url( $check['tab'] ) ); ?>">Manage</a></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <div class="amc-card">
+            <h2><?php esc_html_e( 'Recommended setup path', 'agentic-merchant-center' ); ?></h2>
+            <ol>
+                <li><?php esc_html_e( 'Fill Business & Discovery details.', 'agentic-merchant-center' ); ?></li>
+                <li><?php esc_html_e( 'Choose what AI systems may do with your content.', 'agentic-merchant-center' ); ?></li>
+                <li><?php esc_html_e( 'Create a scoped MCP token only when you want assistant control.', 'agentic-merchant-center' ); ?></li>
+                <li><?php esc_html_e( 'Enable WooCommerce agent commerce only after reviewing order and checkout exposure.', 'agentic-merchant-center' ); ?></li>
+                <li><?php esc_html_e( 'Check Endpoints and scan the site.', 'agentic-merchant-center' ); ?></li>
+            </ol>
+        </div>
+    </div>
+    <?php
+}
+
+function amc_render_business_tab() {
+    $opts = amc_get_options();
+    $s = amc_get_airewp_settings();
+    ?>
+    <?php amc_form_open(); ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Business identity for AI agents', 'agentic-merchant-center' ); ?></h2>
+        <p class="description"><?php esc_html_e( 'This powers agent cards, JSON-LD, agents.json, and discovery metadata.', 'agentic-merchant-center' ); ?></p>
+        <table class="form-table" role="presentation">
+            <tr><th>Company name</th><td><input name="airewp_company_name" class="regular-text" value="<?php echo esc_attr( $s['company_name'] ?? get_bloginfo( 'name' ) ); ?>"></td></tr>
+            <tr><th>Description</th><td><textarea name="airewp_company_desc" class="large-text" rows="4"><?php echo esc_textarea( $s['company_desc'] ?? get_bloginfo( 'description' ) ); ?></textarea></td></tr>
+            <tr><th>Email</th><td><input name="airewp_company_email" type="email" class="regular-text" value="<?php echo esc_attr( $s['company_email'] ?? get_option( 'admin_email' ) ); ?>"></td></tr>
+            <tr><th>Phone</th><td><input name="airewp_company_phone" class="regular-text" value="<?php echo esc_attr( $s['company_phone'] ?? '' ); ?>"></td></tr>
+            <tr><th>Address</th><td><input name="airewp_company_address" class="regular-text" value="<?php echo esc_attr( $s['company_address'] ?? '' ); ?>"></td></tr>
+            <tr><th>City / ZIP / Country</th><td>
+                <input name="airewp_company_city" placeholder="City" value="<?php echo esc_attr( $s['company_city'] ?? '' ); ?>">
+                <input name="airewp_company_zip" placeholder="ZIP" value="<?php echo esc_attr( $s['company_zip'] ?? '' ); ?>">
+                <input name="airewp_company_country" placeholder="Country" value="<?php echo esc_attr( $s['company_country'] ?? '' ); ?>">
+            </td></tr>
+            <tr><th>Logo URL</th><td><input name="airewp_company_logo" type="url" class="regular-text" value="<?php echo esc_attr( $s['company_logo'] ?? '' ); ?>"></td></tr>
+            <tr><th>Industry</th><td>
+                <select name="airewp_industry">
+                    <?php foreach ( array( 'general'=>'General business', 'ecommerce'=>'E-Commerce / Shop', 'restaurant'=>'Restaurant', 'hotel'=>'Hotel / hospitality', 'agency'=>'Agency / consulting', 'saas'=>'SaaS / software', 'fitness'=>'Fitness', 'beauty'=>'Beauty', 'automotive'=>'Automotive', 'finance'=>'Finance', 'education'=>'Education' ) as $key => $label ) : ?>
+                        <option value="<?php echo esc_attr( $key ); ?>" <?php selected( $s['industry'] ?? 'general', $key ); ?>><?php echo esc_html( $label ); ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </td></tr>
+            <tr><th>Business type</th><td>
+                <select name="airewp_schema_type">
+                    <option value="Organization" <?php selected( $s['schema_type'] ?? 'Organization', 'Organization' ); ?>>Organization</option>
+                    <option value="LocalBusiness" <?php selected( $s['schema_type'] ?? 'Organization', 'LocalBusiness' ); ?>>LocalBusiness</option>
+                </select>
+            </td></tr>
+            <tr><th>Services / products summary</th><td><textarea name="airewp_services" class="large-text" rows="3"><?php echo esc_textarea( $s['services'] ?? '' ); ?></textarea></td></tr>
+        </table>
+    </div>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Discovery features', 'agentic-merchant-center' ); ?></h2>
+        <?php amc_checkbox( 'enable_discovery', 'Enable agent discovery files and structured data', $opts['enable_discovery'], 'Publishes machine-readable business identity and discovery metadata.' ); ?>
+    </div>
+    <?php amc_form_close(); ?>
+    <?php
+}
+
+function amc_render_content_tab() {
+    $opts = amc_get_options();
+    $signals = (array) get_option( 'mescio_content_signals', array( 'ai-train'=>'no', 'search'=>'yes', 'ai-input'=>'yes' ) );
+    $post_types = (array) get_option( 'mescio_post_types', array( 'post', 'page', 'product' ) );
+    $agents = get_option( 'mescio_agents_txt_directives', '' );
+    $public_types = get_post_types( array( 'public' => true ), 'objects' );
+    ?>
+    <?php amc_form_open(); ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Readable content for AI agents', 'agentic-merchant-center' ); ?></h2>
+        <?php amc_checkbox( 'enable_markdown', 'Enable Markdown negotiation and llms.txt', $opts['enable_markdown'], 'Supports Accept: text/markdown, llms.txt, llms-full.txt, and AI-friendly content routes from the bundled modules.' ); ?>
+        <br><br>
+        <?php amc_checkbox( 'enable_content_signal', 'Publish content-usage signals', $opts['enable_content_signal'], 'Adds Content-Signal preferences to robots.txt and Markdown/REST responses where supported.' ); ?>
+    </div>
+
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Content-signal policy', 'agentic-merchant-center' ); ?></h2>
+        <table class="form-table" role="presentation">
+            <?php foreach ( array( 'ai-train'=>'May AI train on this content?', 'search'=>'May search systems index this content?', 'ai-input'=>'May AI agents use this content as answer context?' ) as $key => $label ) : ?>
+            <tr>
+                <th><?php echo esc_html( $label ); ?></th>
+                <td>
+                    <select name="content_signals[<?php echo esc_attr( $key ); ?>]">
+                        <option value="yes" <?php selected( $signals[$key] ?? 'no', 'yes' ); ?>>Yes</option>
+                        <option value="no" <?php selected( $signals[$key] ?? 'no', 'no' ); ?>>No</option>
+                    </select>
+                </td>
+            </tr>
+            <?php endforeach; ?>
+        </table>
+    </div>
+
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Content types exposed to AI-readable indexes', 'agentic-merchant-center' ); ?></h2>
+        <?php foreach ( $public_types as $type => $obj ) : ?>
+            <label style="display:block;margin:6px 0;">
+                <input type="checkbox" name="mescio_post_types[]" value="<?php echo esc_attr( $type ); ?>" <?php checked( in_array( $type, $post_types, true ) ); ?>>
+                <?php echo esc_html( $obj->labels->name ); ?> <code><?php echo esc_html( $type ); ?></code>
+            </label>
+        <?php endforeach; ?>
+    </div>
+
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'agents.txt directives', 'agentic-merchant-center' ); ?></h2>
+        <p class="description"><?php esc_html_e( 'Optional raw directives for agents.txt. Keep empty unless you know what you want to allow or block.', 'agentic-merchant-center' ); ?></p>
+        <textarea name="mescio_agents_txt_directives" class="large-text code" rows="6"><?php echo esc_textarea( $agents ); ?></textarea>
+    </div>
+    <?php amc_form_close(); ?>
+    <?php
+}
+
+function amc_render_control_tab() {
+    $opts = amc_get_options();
+    $raw_token = get_transient( 'amc_new_mcp_token_' . get_current_user_id() );
+    if ( $raw_token ) {
+        delete_transient( 'amc_new_mcp_token_' . get_current_user_id() );
+    }
+
+    $tokens = array();
+    if ( class_exists( '\\Easy_MCP_AI\\Auth\\Token_Manager' ) ) {
+        $manager = new \Easy_MCP_AI\Auth\Token_Manager();
+        if ( method_exists( $manager, 'get_all_tokens' ) ) {
+            $tokens = $manager->get_all_tokens( 50, 0 );
+        }
+    }
+    ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'ChatGPT / MCP website control', 'agentic-merchant-center' ); ?></h2>
+        <p><?php esc_html_e( 'Use this when you want an external assistant to read or manage the WordPress site through MCP tools. Start read-only unless you explicitly want write actions.', 'agentic-merchant-center' ); ?></p>
+
+        <?php if ( $raw_token ) : ?>
+            <div class="notice notice-success inline">
+                <p><strong><?php esc_html_e( 'Copy this token now. It will not be shown again:', 'agentic-merchant-center' ); ?></strong></p>
+                <p><code class="amc-copy"><?php echo esc_html( $raw_token ); ?></code></p>
+            </div>
+        <?php endif; ?>
+
+        <form method="post" action="">
+            <?php wp_nonce_field( 'amc_create_token', 'amc_token_nonce' ); ?>
+            <input type="hidden" name="amc_create_token" value="1">
+            <table class="form-table" role="presentation">
+                <tr><th>Token name</th><td><input name="amc_token_name" class="regular-text" value="ChatGPT Site Manager"></td></tr>
+                <tr><th>Scope</th><td>
+                    <select name="amc_token_scope">
+                        <option value="read">Read-oriented starter token</option>
+                        <option value="all">Full tool access</option>
+                    </select>
+                    <p class="description">Use full access only when you trust the connecting assistant and understand what tools are exposed.</p>
+                </td></tr>
+            </table>
+            <?php submit_button( __( 'Create MCP token', 'agentic-merchant-center' ), 'secondary' ); ?>
+        </form>
+    </div>
+
+    <?php amc_form_open(); ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'MCP safety settings', 'agentic-merchant-center' ); ?></h2>
+        <?php amc_checkbox( 'enable_mcp', 'Enable MCP control capability', $opts['enable_mcp'], 'Keeps MCP-related modules active and visible in this center.' ); ?>
+        <br><br>
+        <?php amc_checkbox( 'mcp_audit_log_enabled', 'Enable audit log', (int) get_option( 'easy_mcp_ai_audit_log_enabled', 1 ), 'Recommended for any assistant connection.' ); ?>
+        <br><br>
+        <?php amc_checkbox( 'mcp_force_draft_on_create', 'Force created content to draft first', (int) get_option( 'easy_mcp_ai_force_draft_on_create', 1 ), 'Recommended so AI-created posts/pages are reviewed before publishing.' ); ?>
+        <br><br>
+        <?php amc_checkbox( 'mcp_oauth_dcr_enabled', 'Enable OAuth dynamic client registration', (int) get_option( 'easy_mcp_ai_oauth_dcr_enabled', 1 ), 'Useful for clients that register automatically.' ); ?>
+        <p>
+            <label><strong>Rate limit per minute</strong></label><br>
+            <input type="number" name="mcp_rate_limit_per_minute" min="1" max="1000" value="<?php echo esc_attr( get_option( 'easy_mcp_ai_rate_limit_per_minute', 60 ) ); ?>">
+        </p>
+    </div>
+    <?php amc_form_close(); ?>
+
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Existing MCP tokens', 'agentic-merchant-center' ); ?></h2>
+        <table class="widefat striped">
+            <thead><tr><th>Name</th><th>Prefix</th><th>Status</th><th>Last used</th><th>Expires</th></tr></thead>
+            <tbody>
+            <?php if ( empty( $tokens ) ) : ?>
+                <tr><td colspan="5">No tokens found.</td></tr>
+            <?php else : foreach ( $tokens as $token ) : ?>
+                <tr>
+                    <td><?php echo esc_html( $token['name'] ?? '' ); ?></td>
+                    <td><code><?php echo esc_html( $token['token_prefix'] ?? '' ); ?>...</code></td>
+                    <td><?php echo ! empty( $token['is_active'] ) ? 'Active' : 'Inactive'; ?></td>
+                    <td><?php echo esc_html( $token['last_used_at'] ?? 'Never' ); ?></td>
+                    <td><?php echo esc_html( $token['expires_at'] ?? 'Never' ); ?></td>
+                </tr>
+            <?php endforeach; endif; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php
+}
+
+function amc_render_commerce_tab() {
+    $opts = amc_get_options();
+    ?>
+    <?php amc_form_open(); ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'WooCommerce agent commerce', 'agentic-merchant-center' ); ?></h2>
+        <p><?php esc_html_e( 'This controls the UCP/WooCommerce agent-facing commerce layer: product discovery, cart, checkout, order, customer and related endpoints implemented by the bundled Shopping Agent with UCP module.', 'agentic-merchant-center' ); ?></p>
+        <?php amc_checkbox( 'enable_ucp', 'Enable store agent-commerce capability', $opts['enable_ucp'], 'Main merchant-level toggle.' ); ?>
+        <br><br>
+        <?php amc_checkbox( 'ucp_enabled', 'Enable UCP API routes', 'yes' === get_option( 'shopping_agent_ucp_enabled', 'yes' ), 'Agent commerce endpoints are active when enabled.' ); ?>
+        <p><label><strong>Cart expiry hours</strong></label><br><input type="number" name="ucp_cart_expiry_hours" min="1" max="168" value="<?php echo esc_attr( get_option( 'shopping_agent_ucp_cart_expiry_hours', 24 ) ); ?>"></p>
+        <p><label><strong>Checkout expiry minutes</strong></label><br><input type="number" name="ucp_checkout_expiry" min="1" max="1440" value="<?php echo esc_attr( get_option( 'shopping_agent_ucp_checkout_expiry', 30 ) ); ?>"></p>
+        <p><label><strong>UCP rate limit</strong></label><br><input type="number" name="ucp_rate_limit" min="1" max="10000" value="<?php echo esc_attr( get_option( 'shopping_agent_ucp_rate_limit', 100 ) ); ?>"></p>
+        <?php amc_checkbox( 'ucp_log_enabled', 'Enable UCP logs', 'yes' === get_option( 'shopping_agent_ucp_log_enabled', 'no' ), 'Useful during testing and early merchant rollout.' ); ?>
+    </div>
+    <?php amc_form_close(); ?>
+    <?php
+}
+
+function amc_render_webmcp_tab() {
+    $opts = (array) get_option( 'webmcp_bridge_options', array() );
+    ?>
+    <?php amc_form_open(); ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'WebMCP tools', 'agentic-merchant-center' ); ?></h2>
+        <p><?php esc_html_e( 'WebMCP exposes browser-native/site tools that agents can discover and call where supported.', 'agentic-merchant-center' ); ?></p>
+        <?php amc_checkbox( 'enable_webmcp', 'Enable WebMCP capability', amc_get_options()['enable_webmcp'], 'Main merchant-level toggle.' ); ?>
+        <br><br>
+        <?php amc_checkbox( 'webmcp_enabled', 'Enable WebMCP bridge', $opts['enabled'] ?? 1 ); ?>
+        <br><br>
+        <?php amc_checkbox( 'webmcp_enable_search', 'Expose search tool', $opts['enable_search'] ?? 1 ); ?>
+        <br><br>
+        <?php amc_checkbox( 'webmcp_enable_forms', 'Expose form tools', $opts['enable_forms'] ?? 1 ); ?>
+        <br><br>
+        <?php amc_checkbox( 'webmcp_enable_nav', 'Expose navigation tools', $opts['enable_nav'] ?? 1 ); ?>
+        <br><br>
+        <?php amc_checkbox( 'webmcp_enable_woo', 'Expose WooCommerce tools', $opts['enable_woo'] ?? 1 ); ?>
+        <p><label><strong>Rate limit</strong></label><br><input type="number" name="webmcp_rate_limit" min="10" max="1000" value="<?php echo esc_attr( $opts['rate_limit'] ?? 120 ); ?>"></p>
+        <p><label><strong>Rate window seconds</strong></label><br><input type="number" name="webmcp_rate_window" min="10" max="3600" value="<?php echo esc_attr( $opts['rate_window'] ?? 60 ); ?>"></p>
+    </div>
+    <?php amc_form_close(); ?>
+    <?php
+}
+
+function amc_render_analytics_tab() {
+    $opts = amc_get_options();
+    $vigia = (array) get_option( 'vigia_settings', array() );
+    ?>
+    <?php amc_form_open(); ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Bots, crawlers and analytics', 'agentic-merchant-center' ); ?></h2>
+        <p><?php esc_html_e( 'This uses the bundled VigIA functionality for crawler visibility and analytics, while keeping merchant settings simple.', 'agentic-merchant-center' ); ?></p>
+        <?php amc_checkbox( 'enable_analytics', 'Enable AI crawler analytics capability', $opts['enable_analytics'], 'Tracks and analyzes AI crawler activity where supported by the bundled module.' ); ?>
+        <p>
+            <label><strong>Data retention</strong></label><br>
+            <select name="vigia_retention_days">
+                <?php foreach ( array( 0=>'Unlimited', 7=>'7 days', 15=>'15 days', 30=>'1 month', 90=>'3 months', 180=>'6 months', 365=>'1 year' ) as $days => $label ) : ?>
+                    <option value="<?php echo esc_attr( $days ); ?>" <?php selected( $vigia['retention_days'] ?? 0, $days ); ?>><?php echo esc_html( $label ); ?></option>
+                <?php endforeach; ?>
+            </select>
+        </p>
+        <?php amc_checkbox( 'vigia_delete_on_uninstall', 'Delete analytics data on uninstall', $vigia['delete_on_uninstall'] ?? 0 ); ?>
+    </div>
+    <?php amc_form_close(); ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Source analytics pages', 'agentic-merchant-center' ); ?></h2>
+        <p class="description"><?php esc_html_e( 'For detailed charts and logs, the bundled analytics renderer is still available. This link is kept as an advanced diagnostic page, not as the primary merchant interface.', 'agentic-merchant-center' ); ?></p>
+        <p><a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=vigia' ) ); ?>">Open detailed crawler analytics</a></p>
+    </div>
+    <?php
+}
+
+function amc_render_endpoints_tab() {
+    $endpoints = array(
+        'AI discovery' => array( '/.well-known/agents.json', '/.well-known/agent-card.json', '/agents.txt' ),
+        'LLM content' => array( '/llms.txt', '/llms-full.txt', '/?format=markdown' ),
+        'MCP / OAuth' => array( '/mcp', '/wp-json/easy-mcp-ai/v1/mcp', '/.well-known/oauth-authorization-server', '/.well-known/oauth-protected-resource' ),
+        'UCP commerce' => array( '/.well-known/ucp', '/wp-json/ucp/v1/discovery', '/wp-json/ucp/v1/products' ),
+        'WebMCP' => array( '/.well-known/webmcp.json', '/wp-json/webmcp/v1/manifest' ),
+        'WordPress REST' => array( '/wp-json/' ),
+    );
+    ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Agent-facing endpoints', 'agentic-merchant-center' ); ?></h2>
+        <p><?php esc_html_e( 'Use these URLs for testing, scanner validation, and assistant/client configuration.', 'agentic-merchant-center' ); ?></p>
+        <table class="widefat striped amc-table">
+            <thead><tr><th>Capability</th><th>Endpoint</th><th>URL</th></tr></thead>
+            <tbody>
+            <?php foreach ( $endpoints as $capability => $items ) : foreach ( $items as $endpoint ) : ?>
+                <tr>
+                    <td><?php echo esc_html( $capability ); ?></td>
+                    <td><code><?php echo esc_html( $endpoint ); ?></code></td>
+                    <td><a target="_blank" rel="noopener" href="<?php echo esc_url( home_url( $endpoint ) ); ?>"><?php echo esc_html( home_url( $endpoint ) ); ?></a></td>
+                </tr>
+            <?php endforeach; endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php
+}
+
+function amc_render_credits_tab() {
+    ?>
+    <div class="amc-form-section">
+        <h2><?php esc_html_e( 'Attribution and source modules', 'agentic-merchant-center' ); ?></h2>
+        <p><?php esc_html_e( 'This plugin provides one merchant-facing interface while bundling functionality originally provided by the following WordPress plugins. Their implementation work remains credited here for transparency.', 'agentic-merchant-center' ); ?></p>
+        <table class="widefat striped">
+            <thead><tr><th>Source module</th><th>Primary capability used</th></tr></thead>
+            <tbody>
+                <tr><td>Easy MCP AI 1.5.0</td><td>MCP server, API tokens, OAuth flow, tools, audit logs, resources.</td></tr>
+                <tr><td>Shopping Agent with UCP 1.0.11</td><td>WooCommerce UCP discovery, products, carts, checkout, orders, customers, coupons, reviews, shipping, webhooks.</td></tr>
+                <tr><td>WebMCP Bridge 1.6.0</td><td>WebMCP manifest, REST endpoints, website and WooCommerce tools.</td></tr>
+                <tr><td>Mescio for Agents 1.6.9</td><td>Markdown negotiation, llms.txt, agents.txt, content signals, language/post type controls.</td></tr>
+                <tr><td>AI-Ready WP 4.1.0</td><td>AI discovery files, agent cards, structured data, robots/IndexNow readiness.</td></tr>
+                <tr><td>VigIA 1.10.2</td><td>AI crawler analytics, bot visibility, robots and visibility tooling.</td></tr>
+                <tr><td>WP Markdown for Agents</td><td>Simple Markdown response support.</td></tr>
+            </tbody>
+        </table>
+        <p class="description"><?php esc_html_e( 'For a cleaner commercial distribution, the next engineering step is a deeper namespace-level merge and removal of overlapping duplicate features. This package already solves the merchant UX problem by hiding module menus and centralizing the operational settings.', 'agentic-merchant-center' ); ?></p>
+    </div>
+    <?php
+}
+

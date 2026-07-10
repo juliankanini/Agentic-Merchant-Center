@@ -1,0 +1,131 @@
+# Mescio for Agents — Italian Translation
+# Copyright (C) 2025 Mescio (Vincenzo Masciullo)
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Mescio for Agents 1.3.0\n"
+"POT-Creation-Date: 2025-01-01T00:00:00+00:00\n"
+"PO-Revision-Date: 2025-01-01T00:00:00+00:00\n"
+"Last-Translator: Vincenzo Masciullo <info@mescio.it>\n"
+"Language-Team: Italian\n"
+"Language: it_IT\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: mescio-for-agents\n"
+
+msgid "API Examples"
+msgstr "Esempi API"
+
+msgid "Active languages:"
+msgstr "Lingue attive:"
+
+msgid "Any page — curl"
+msgstr "Qualsiasi pagina — curl"
+
+msgid "By ID"
+msgstr "Per ID"
+
+msgid "By URL"
+msgstr "Per URL"
+
+msgid "By post ID"
+msgstr "Per ID post"
+
+msgid "By slug"
+msgstr "Per slug"
+
+msgid "Content Negotiation"
+msgstr "Negoziazione contenuto"
+
+msgid "Content negotiation"
+msgstr "Negoziazione contenuto"
+
+msgid "Copied!"
+msgstr "Copiato!"
+
+msgid "Copy"
+msgstr "Copia"
+
+msgid "Description"
+msgstr "Descrizione"
+
+msgid "Detected plugins:"
+msgstr "Plugin rilevati:"
+
+msgid "Fetch page as Markdown"
+msgstr "Scarica pagina come Markdown"
+
+msgid "Filter by post type"
+msgstr "Filtra per tipo di post"
+
+msgid "Full content — for RAG pipelines"
+msgstr "Contenuto completo — per pipeline RAG"
+
+msgid "Full site content in Markdown — for RAG pipelines"
+msgstr "Contenuto completo del sito in Markdown — per pipeline RAG"
+
+msgid "Full-text search"
+msgstr "Ricerca full-text"
+
+msgid "HEAD — check Markdown availability"
+msgstr "HEAD — verifica disponibilità Markdown"
+
+msgid "Index of all content — links + descriptions (for AI agents)"
+msgstr "Indice di tutti i contenuti — link + descrizioni (per agenti AI)"
+
+msgid "Index — for AI crawlers"
+msgstr "Indice — per crawler AI"
+
+msgid "Invalid request."
+msgstr "Richiesta non valida."
+
+msgid "Load llms-full.txt for RAG"
+msgstr "Carica llms-full.txt per RAG"
+
+msgid "MCP-style context fetch"
+msgstr "Fetch contesto stile MCP"
+
+msgid "OpenAPI schema — import into any AI tool"
+msgstr "Schema OpenAPI — importabile in qualsiasi strumento AI"
+
+msgid "Page title"
+msgstr "Titolo pagina"
+
+msgid "Quick Links"
+msgstr "Link rapidi"
+
+msgid "Ready-to-use examples for each endpoint. All URLs are generated from your site."
+msgstr "Esempi pronti all'uso per ogni endpoint. Tutti gli URL sono generati dal tuo sito."
+
+msgid "Save settings"
+msgstr "Salva impostazioni"
+
+msgid "Search + fetch Markdown for LLM"
+msgstr "Cerca + scarica Markdown per LLM"
+
+msgid "Search endpoint"
+msgstr "Endpoint di ricerca"
+
+msgid "Short description..."
+msgstr "Breve descrizione..."
+
+msgid "Silently serves your WordPress content as clean Markdown to AI agents and GPT crawlers via HTTP content negotiation (Accept: text/markdown). Human visitors are completely unaffected."
+msgstr "Serve silenziosamente i tuoi contenuti WordPress come Markdown pulito ad agenti AI e crawler GPT tramite negoziazione HTTP (Accept: text/markdown). I visitatori umani non vengono minimamente influenzati."
+
+msgid "Site context — for MCP servers and AI tools"
+msgstr "Contesto sito — per server MCP e strumenti AI"
+
+msgid "Site metadata + llms.txt in JSON (for MCP servers)"
+msgstr "Metadati sito + llms.txt in JSON (per server MCP)"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "With quality factor"
+msgstr "Con fattore di qualità (q)"
+
+msgid "primary"
+msgstr "primaria"
+

@@ -1,32 +1,49 @@
 # Agentic Merchant Center
 
-Agentic Merchant Center is ready to host the source extracted from `agentic-merchant-center.zip` and to publish automated GitHub releases.
+Agentic Merchant Center is a WordPress/WooCommerce plugin that provides one merchant-facing admin center for AI-agent readiness, Markdown/LLM endpoints, MCP/OAuth control, WebMCP tools, crawler visibility, and WooCommerce UCP commerce.
 
-## Repository status
+The plugin entrypoint is `agentic-merchant-center.php`. Bundled implementation modules live in `vendor/` and are loaded behind one top-level WordPress admin menu named **Agentic Merchant**.
 
-This repository currently contains the GitHub project scaffolding needed to accept the application source from the ZIP archive:
+## Included modules
 
-- Continuous integration for repository hygiene checks.
-- Release automation for version tags.
-- A changelog seeded with the first release entry.
+The source bundle includes:
 
-> Note: the ZIP file referenced by the IDE (`/Users/juliankanini/Downloads/agentic-merchant-center.zip`) is not present inside this execution environment. Add or extract the ZIP contents into this repository before merging application-specific code.
+- Easy MCP AI 1.5.0
+- Shopping Agent with UCP 1.0.11
+- WebMCP Bridge 1.6.0
+- Mescio for Agents 1.6.9
+- AI-Ready WP 4.1.0
+- VigIA 1.10.2
+- WP Markdown for Agents
 
 ## Getting started
 
-1. Extract the ZIP contents into the repository root.
-2. Review the resulting files and remove `.gitkeep` if real source files are present.
-3. Run the local checks described below.
-4. Push the branch and open a pull request.
+### Requirements
+
+- WordPress 6.0 or newer
+- PHP 8.0 or newer
+- WooCommerce 5.0 or newer for the store commerce/UCP features
+
+### Installation
+
+1. Deactivate any standalone versions of the bundled source plugins in WordPress.
+2. Copy this repository folder into `wp-content/plugins/agentic-merchant-center`.
+3. Activate **Agentic Merchant Center** from the WordPress Plugins screen.
+4. Open **Agentic Merchant** in the WordPress admin.
+5. Save **Settings > Permalinks** once so the bundled endpoints are refreshed.
+6. Configure the plugin tabs from left to right.
+
+No Node, Composer, or build step is currently required by the checked-in source.
 
 ## Local checks
 
-Run the same basic checks as CI before pushing:
+Run the repository checks before pushing:
 
 ```bash
 git status --short
 test -f README.md && test -f CHANGELOG.md && test -f .github/workflows/ci.yml && test -f .github/workflows/release.yml
 ruby -e 'require "yaml"; Dir[".github/workflows/*.yml"].each { |workflow| YAML.load_file(workflow); puts "validated #{workflow}" }'
+find . -path './.git' -prune -o -name '*.php' -print0 | xargs -0 -n1 php -l
 ```
 
 ## CI
