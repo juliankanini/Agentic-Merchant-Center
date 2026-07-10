@@ -1,0 +1,115 @@
+/* UCP Shopping Agent - Admin Styles */
+
+.shopping-agent-ucp-settings {
+    max-width: 1200px;
+}
+
+.shopping-agent-ucp-settings .nav-tab-wrapper {
+    margin-bottom: 20px;
+}
+
+.shopping-agent-ucp-settings .tab-content {
+    background: #fff;
+    padding: 20px;
+    border: 1px solid #ccd0d4;
+    border-top: none;
+}
+
+/* API Keys Section */
+.api-keys-section .create-api-key-form {
+    background: #f9f9f9;
+    padding: 20px;
+    border: 1px solid #e0e0e0;
+    margin-bottom: 30px;
+}
+
+.api-keys-section .create-api-key-form h3 {
+    margin-top: 0;
+}
+
+#new-api-key-display {
+    margin-bottom: 20px;
+}
+
+#new-api-key-display code {
+    display: block;
+    padding: 10px;
+    background: #f1f1f1;
+    margin: 10px 0;
+    font-size: 14px;
+    word-break: break-all;
+}
+
+/* Permission Badges */
+.permission-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.permission-read {
+    background: #e7f5e7;
+    color: #2e7d32;
+}
+
+.permission-write {
+    background: #fff3e0;
+    color: #e65100;
+}
+
+.permission-admin {
+    background: #ffebee;
+    color: #c62828;
+}
+
+/* Discovery Section */
+.discovery-section .discovery-url-box {
+    background: #f1f1f1;
+    padding: 15px;
+    margin: 15px 0 30px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.discovery-section .discovery-url-box code {
+    flex: 1;
+    padding: 8px 12px;
+    background: #fff;
+    border: 1px solid #ddd;
+    font-size: 14px;
+}
+
+.discovery-section .quick-start {
+    background: #f9f9f9;
+    padding: 20px 20px 20px 40px;
+    border-left: 4px solid #2271b1;
+}
+
+.discovery-section .quick-start li {
+    margin-bottom: 15px;
+}
+
+.discovery-section .quick-start pre {
+    background: #282c34;
+    color: #abb2bf;
+    padding: 12px;
+    overflow-x: auto;
+    font-size: 13px;
+    border-radius: 4px;
+}
+
+/* Responsive */
+@media screen and (max-width: 782px) {
+    .discovery-section .discovery-url-box {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .discovery-section .discovery-url-box code {
+        margin-bottom: 10px;
+    }
+}

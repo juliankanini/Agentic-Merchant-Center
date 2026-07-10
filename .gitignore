@@ -1,0 +1,40 @@
+# Dependencies and package managers
+node_modules/
+vendor/composer/
+
+# Build and generated output
+dist/
+build/
+coverage/
+*.min.js.map
+*.min.css.map
+
+# Environment, secrets, and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.*
+secrets.*
+
+# Logs and runtime output
+*.log
+logs/
+tmp/
+temp/
+
+# OS and editor metadata
+.DS_Store
+._*
+__MACOSX/
+.idea/
+.vscode/
+
+# Local archives and packaged plugin artifacts
+*.zip
+*.tar
+*.tar.gz
+*.tgz

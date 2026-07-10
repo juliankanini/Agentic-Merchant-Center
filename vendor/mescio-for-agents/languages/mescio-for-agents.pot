@@ -1,0 +1,133 @@
+# Mescio for Agents — Translation Template
+# Copyright (C) 2025 Mescio (Vincenzo Masciullo)
+# This file is distributed under the same license as the Mescio for Agents plugin.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Mescio for Agents 1.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/mescio-for-agents\n"
+"POT-Creation-Date: 2025-01-01T00:00:00+00:00\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+"X-Domain: mescio-for-agents\n"
+
+msgid "API Examples"
+msgstr ""
+
+msgid "Active languages:"
+msgstr ""
+
+msgid "Any page — curl"
+msgstr ""
+
+msgid "By ID"
+msgstr ""
+
+msgid "By URL"
+msgstr ""
+
+msgid "By post ID"
+msgstr ""
+
+msgid "By slug"
+msgstr ""
+
+msgid "Content Negotiation"
+msgstr ""
+
+msgid "Content negotiation"
+msgstr ""
+
+msgid "Copied!"
+msgstr ""
+
+msgid "Copy"
+msgstr ""
+
+msgid "Description"
+msgstr ""
+
+msgid "Detected plugins:"
+msgstr ""
+
+msgid "Fetch page as Markdown"
+msgstr ""
+
+msgid "Filter by post type"
+msgstr ""
+
+msgid "Full content — for RAG pipelines"
+msgstr ""
+
+msgid "Full site content in Markdown — for RAG pipelines"
+msgstr ""
+
+msgid "Full-text search"
+msgstr ""
+
+msgid "HEAD — check Markdown availability"
+msgstr ""
+
+msgid "Index of all content — links + descriptions (for AI agents)"
+msgstr ""
+
+msgid "Index — for AI crawlers"
+msgstr ""
+
+msgid "Invalid request."
+msgstr ""
+
+msgid "Load llms-full.txt for RAG"
+msgstr ""
+
+msgid "MCP-style context fetch"
+msgstr ""
+
+msgid "OpenAPI schema — import into any AI tool"
+msgstr ""
+
+msgid "Page title"
+msgstr ""
+
+msgid "Quick Links"
+msgstr ""
+
+msgid "Ready-to-use examples for each endpoint. All URLs are generated from your site."
+msgstr ""
+
+msgid "Save settings"
+msgstr ""
+
+msgid "Search + fetch Markdown for LLM"
+msgstr ""
+
+msgid "Search endpoint"
+msgstr ""
+
+msgid "Short description..."
+msgstr ""
+
+msgid "Silently serves your WordPress content as clean Markdown to AI agents and GPT crawlers via HTTP content negotiation (Accept: text/markdown). Human visitors are completely unaffected."
+msgstr ""
+
+msgid "Site context — for MCP servers and AI tools"
+msgstr ""
+
+msgid "Site metadata + llms.txt in JSON (for MCP servers)"
+msgstr ""
+
+msgid "URL"
+msgstr ""
+
+msgid "With quality factor"
+msgstr ""
+
+msgid "primary"
+msgstr ""
+

@@ -1,0 +1,218 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: WebMCP Bridge 1.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/webmcp-bridge\n"
+"POT-Creation-Date: 2026-03-08 15:48+0000\n"
+"PO-Revision-Date: 2026-03-08 15:39+0000\n"
+"Last-Translator: Mescio <info@mescio.it>\n"
+"Language-Team: Italian\n"
+"Language: it_IT\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: webmcp-bridge\n"
+"X-Generator: WebMCP Bridge POT generator\n"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "AI agents discover your tools via:"
+msgstr "Gli agenti AI scoprono i tuoi strumenti tramite:"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Add this to your theme\\'s %s or a custom plugin:"
+msgstr ""
+
+#: admin/class-admin.php
+msgid "Agents can discover menu structure."
+msgstr "Gli agenti possono scoprire la struttura del menu."
+
+#: admin/class-admin.php
+msgid "Agents can interact with Contact Form 7 forms."
+msgstr "Gli agenti possono interagire con i moduli di Contact Form 7."
+
+#: admin/class-admin.php
+msgid "Agents can search posts, pages, categories."
+msgstr "Gli agenti possono cercare articoli, pagine e categorie."
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Agents can search products, manage cart, apply coupons."
+msgstr ""
+"Gli agenti possono cercare prodotti, gestire il carrello e applicare coupon."
+
+#: admin/class-admin.php
+msgid "Categories"
+msgstr "Categorie"
+
+#: admin/class-admin.php
+msgid "Copied!"
+msgstr "Copiato!"
+
+#: admin/class-admin.php admin/class-admin.php admin/class-admin.php
+#: admin/class-admin.php admin/class-admin.php admin/class-admin.php
+#: admin/class-admin.php
+msgid "Copy"
+msgstr "Copia"
+
+#: admin/class-admin.php
+msgid "Enable WebMCP"
+msgstr "Abilita WebMCP"
+
+#: admin/class-admin.php
+msgid "Error"
+msgstr "Errore"
+
+#: admin/class-admin.php
+msgid "Exposes the manifest and tool execution endpoints."
+msgstr "Espone il manifest e gli endpoint di esecuzione degli strumenti."
+
+#: admin/class-admin.php
+msgid "Fetch the full list of tools available on this site."
+msgstr ""
+"Recupera l'elenco completo degli strumenti disponibili su questo sito."
+
+#: admin/class-admin.php
+msgid "Forms"
+msgstr "Moduli"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid ""
+"Install Mescio for Agents to enable Markdown export and llms.txt support."
+msgstr ""
+"Installa Mescio for Agents per abilitare l'esportazione Markdown e il "
+"supporto llms.txt."
+
+#: admin/class-admin.php
+msgid "List all post categories with their slugs and post counts."
+msgstr ""
+"Elenca tutte le categorie degli articoli con i rispettivi slug e conteggi."
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Live API Examples"
+msgstr "Esempi API live"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid ""
+"Make your WordPress site natively AI-agent friendly via the WebMCP protocol."
+msgstr ""
+"Rendi il tuo sito WordPress nativamente compatibile con gli agenti AI "
+"tramite il protocollo WebMCP."
+
+#: admin/class-admin.php
+msgid "Manifest"
+msgstr "Manifest"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Manifest URL"
+msgstr "URL del manifest"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Mescio for Agents detected — extra tools active!"
+msgstr "Mescio for Agents rilevato — strumenti aggiuntivi attivi!"
+
+#: admin/class-admin.php
+msgid "Navigation"
+msgstr "Navigazione"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Register Custom Tools"
+msgstr "Registra strumenti personalizzati"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Registered Tools (%d)"
+msgstr "Strumenti registrati (%d)"
+
+#: admin/class-admin.php
+msgid ""
+"Return basic metadata about this site: name, URL, language, WordPress "
+"version."
+msgstr ""
+"Restituisce i metadati di base del sito: nome, URL, lingua, versione di "
+"WordPress."
+
+#: admin/class-admin.php
+msgid ""
+"Return the site-wide llms.txt context — lets agents instantly understand "
+"your site. Powered by Mescio for Agents."
+msgstr ""
+"Restituisce il contesto llms.txt dell'intero sito — permette agli agenti di "
+"capire istantaneamente il tuo sito. Richiede Mescio for Agents."
+
+#: admin/class-admin.php admin/class-admin.php admin/class-admin.php
+msgid "Run"
+msgstr "Esegui"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid ""
+"Run these calls directly from this page to test your tools. Results are "
+"returned live from your site."
+msgstr ""
+"Esegui queste chiamate direttamente da questa pagina per testare i tuoi "
+"strumenti. I risultati vengono restituiti in tempo reale dal tuo sito."
+
+#: admin/class-admin.php
+msgid "Running…"
+msgstr "In esecuzione…"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Save Settings"
+msgstr "Salva impostazioni"
+
+#: admin/class-admin.php
+msgid "Search &amp; Posts"
+msgstr "Ricerca e articoli"
+
+#: admin/class-admin.php
+msgid "Search Posts"
+msgstr "Cerca articoli"
+
+#: admin/class-admin.php
+msgid "Search Products"
+msgstr "Cerca prodotti"
+
+#: admin/class-admin.php
+msgid "Search WooCommerce products by keyword."
+msgstr "Cerca prodotti WooCommerce per parola chiave."
+
+#: admin/class-admin.php
+msgid "Search published posts and pages by keyword."
+msgstr "Cerca articoli e pagine pubblicati per parola chiave."
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Settings"
+msgstr "Impostazioni"
+
+#: admin/class-admin.php
+msgid "Site Info"
+msgstr "Informazioni sul sito"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "Unlock more tools"
+msgstr "Sblocca altri strumenti"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "WebMCP Bridge"
+msgstr ""
+
+#: webmcp-bridge.php webmcp-bridge.php
+msgid ""
+"WebMCP Bridge does not collect, store, or transmit any personal data to "
+"external servers. All tool execution happens locally within your WordPress "
+"installation. No telemetry, analytics, or tracking of any kind is performed."
+msgstr ""
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "WooCommerce"
+msgstr "WooCommerce"
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "WooCommerce not detected."
+msgstr "WooCommerce non rilevato."
+
+#: admin/class-admin.php admin/class-admin.php
+msgid "You do not have permission to access this page."
+msgstr "Non hai i permessi per accedere a questa pagina."
+
+#: admin/class-admin.php
+msgid "llms.txt"
+msgstr "llms.txt"
